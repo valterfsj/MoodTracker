@@ -1,0 +1,26 @@
+name: "Daypile Mood Tracker"
+description: "Daily mood tracker with 1-100% rating, AI-first free-text notes, weekly stats, and a full-year week pile."
+version: "1.0.1"
+slug: "daypile_mood_tracker"
+init: false
+arch:
+  - aarch64
+  - amd64
+  - armv7
+ingress: true
+ingress_port: 8099
+ports:
+  8099/tcp: 8099
+ports_description:
+  8099/tcp: Standalone web UI port
+panel_icon: "mdi:calendar-heart"
+panel_title: "Mood Tracker"
+startup: application
+boot: auto
+map:
+  - type: data
+    read_only: false
+options:
+  allow_registration: false
+schema:
+  allow_registration: bool

@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daypile Mood Tracker</title>
+  <meta name="description" content="Personal daily mood tracker with a 7-level scale, AI-ready free-text notes, weekly stats, and a Year in Pixels overview.">
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link href="https://api.fontshare.com/v2/css?f[]=chillax@500,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=3">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <a class="brand" href="./" aria-label="Daypile home">
+        <svg class="brand__mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="2" width="6" height="6" rx="1.5" fill="currentColor" opacity="0.35"/>
+          <rect x="9" y="2" width="6" height="6" rx="1.5" fill="currentColor" opacity="0.65"/>
+          <rect x="16" y="2" width="6" height="6" rx="1.5" fill="currentColor"/>
+          <rect x="2" y="9" width="6" height="6" rx="1.5" fill="currentColor" opacity="0.65"/>
+          <rect x="9" y="9" width="6" height="6" rx="1.5" fill="currentColor"/>
+          <rect x="16" y="9" width="6" height="6" rx="1.5" fill="currentColor" opacity="0.35"/>
+          <rect x="2" y="16" width="6" height="6" rx="1.5" fill="currentColor"/>
+          <rect x="9" y="16" width="6" height="6" rx="1.5" fill="currentColor" opacity="0.35"/>
+          <rect x="16" y="16" width="6" height="6" rx="1.5" fill="currentColor" opacity="0.65"/>
+        </svg>
+        <span class="brand__name">Daypile</span>
+      </a>
+
+      <nav class="tabs" role="tablist" aria-label="Views">
+        <button class="tab" type="button" role="tab" id="tab-today" aria-controls="panel-today" aria-selected="true" data-tab="today">Today</button>
+        <button class="tab" type="button" role="tab" id="tab-weekly" aria-controls="panel-weekly" aria-selected="false" data-tab="weekly">Weekly</button>
+        <button class="tab" type="button" role="tab" id="tab-year" aria-controls="panel-year" aria-selected="false" data-tab="year">Year grid</button>
+      </nav>
+
+      <div id="user-bar" class="user-bar" hidden>
+        <span id="user-name" class="user-bar__name"></span>
+        <a class="btn btn--quiet export-link" href="./api/export" download>Export JSON</a>
+        <button id="logout-btn" class="btn btn--quiet" type="button">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main">
+    <div id="app-state-loading" class="state-sheet" role="status" aria-live="polite">
+      <div class="skeleton skeleton--title"></div>
+      <div class="skeleton skeleton--block"></div>
+      <div class="skeleton skeleton--row"></div>
+    </div>
+
+    <section id="app-state-error" class="state-sheet state-sheet--error" hidden>
+      <h2>Could not reach the journal</h2>
+      <p id="error-message">The local server did not respond. Check that the service is running and try again.</p>
+      <div class="actions">
+        <button id="retry-btn" class="btn btn--primary" type="button">Try again</button>
+      </div>
+    </section>
+
+    <section id="app-state-auth" class="auth-wrap" hidden>
+      <div class="sheet auth-sheet">
+        <h1 id="auth-heading">Sign in to Daypile</h1>
+        <p class="subtitle" id="auth-subtitle">Your mood entries and notes stay private to your account.</p>
+
+        <div class="tabs tabs--auth" role="group" aria-label="Account action">
+          <button type="button" class="tab tab--sub" id="auth-mode-login" aria-pressed="true">Sign in</button>
+          <button type="button" class="tab tab--sub" id="auth-mode-register" aria-pressed="false">Create account</button>
+        </div>
+
+        <form id="auth-form" class="auth-form" novalidate>
+          <div class="field">
+            <label for="auth-username" class="field-label">Username</label>
+            <input id="auth-username" name="username" type="text" autocomplete="username" class="input" required minlength="2" maxlength="32">
+          </div>
+          <div class="field">
+            <label for="auth-password" class="field-label">Password</label>
+            <input id="auth-password" name="password" type="password" autocomplete="current-password" class="input" required minlength="6">
+          </div>
+          <div class="actions">
+            <button type="submit" id="auth-submit" class="btn btn--primary">Sign in</button>
+          </div>
+          <p id="auth-status" class="status-line" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+    <div id="app-content" hidden>
+      <section id="panel-today" class="panel" role="tabpanel" aria-labelledby="tab-today">
+        <div class="panel-head">
+          <div>
+            <h1 id="entry-heading">Log today</h1>
+            <p class="subtitle" id="entry-subtitle">Pick how the day felt and write freely so future stats can read the context.</p>
+          </div>
+          <div class="date-nav">
+            <button type="button" class="btn btn--quiet" id="date-prev" aria-label="Previous day">Prev</button>
+            <input type="date" id="date-picker" class="input input--date num" aria-label="Select date">
+            <button type="button" class="btn btn--quiet" id="date-next" aria-label="Next day">Next</button>
+            <button type="button" class="btn btn--quiet" id="date-today">Today</button>
+          </div>
+        </div>
+
+        <div id="today-editor-slot">
+        <form id="entry-form" class="composer" novalidate>
+          <div class="sheet composer__score">
+            <div class="score-top">
+              <span class="field-label" id="mood-group-label">How good was the day?</span>
+            </div>
+            <div id="mood-picker" class="mood-picker" role="radiogroup" aria-labelledby="mood-group-label"></div>
+          </div>
+
+          <div class="sheet composer__note">
+            <div class="note-top">
+              <label for="note-input" class="field-label">Day note</label>
+              <span class="meta-text num" id="note-meta">0 words</span>
+            </div>
+            <textarea
+              id="note-input"
+              name="note"
+              rows="8"
+              maxlength="20000"
+              class="input textarea"
+              placeholder="Write what happened, how your energy felt, sleep, people, or anything you want to analyze later. Add #tags anywhere."
+            ></textarea>
+            <div class="prompt-row" aria-label="Structured note prompts">
+              <span class="meta-text">Add prompt:</span>
+              <button type="button" class="chip" data-prompt="Energy: ">Energy</button>
+              <button type="button" class="chip" data-prompt="Sleep: ">Sleep</button>
+              <button type="button" class="chip" data-prompt="Highlight: ">Highlight</button>
+              <button type="button" class="chip" data-prompt="Drain: ">Drain</button>
+              <button type="button" class="chip" data-prompt="Grateful for: ">Grateful</button>
+            </div>
+            <div id="detected-tags" class="tag-list" aria-live="polite"></div>
+
+            <div class="composer__actions">
+              <div class="actions">
+                <button type="submit" id="save-btn" class="btn btn--primary">Save entry</button>
+                <button type="button" id="delete-btn" class="btn btn--danger" hidden>Delete</button>
+                <button type="button" id="confirm-delete-btn" class="btn btn--danger-solid" hidden>Confirm delete</button>
+                <button type="button" id="cancel-delete-btn" class="btn btn--quiet" hidden>Cancel</button>
+              </div>
+              <p id="save-status" class="status-line" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+        </form>
+        </div>
+      </section>
+
+      <section id="panel-weekly" class="panel" role="tabpanel" aria-labelledby="tab-weekly" hidden>
+        <div class="panel-head">
+          <div>
+            <h1 id="week-heading">Weekly stats</h1>
+            <p class="subtitle num" id="week-range">Week range</p>
+          </div>
+          <div class="date-nav">
+            <button type="button" class="btn btn--quiet" id="week-prev">Prev week</button>
+            <button type="button" class="btn btn--quiet" id="week-current">This week</button>
+            <button type="button" class="btn btn--quiet" id="week-next">Next week</button>
+          </div>
+        </div>
+
+        <div id="weekly-empty" class="sheet empty-sheet" hidden>
+          <h2>No entries this week</h2>
+          <p>Log a day from this week to see averages, highs, lows, and recurring tags.</p>
+          <div class="actions">
+            <button type="button" class="btn btn--primary" id="weekly-log-cta">Log a day</button>
+          </div>
+        </div>
+
+        <div id="weekly-full" hidden>
+          <div class="stat-band">
+            <div class="stat">
+              <span class="stat__value" id="stat-avg">Average</span>
+              <span class="stat__label num" id="stat-avg-sub">0.0 / 7</span>
+            </div>
+            <div class="stat">
+              <span class="stat__value num" id="stat-count">0/7</span>
+              <span class="stat__label">Days logged</span>
+            </div>
+            <div class="stat">
+              <span class="stat__value" id="stat-best">Great</span>
+              <span class="stat__label" id="stat-best-day">Best day</span>
+            </div>
+            <div class="stat">
+              <span class="stat__value" id="stat-low">Bad</span>
+              <span class="stat__label" id="stat-low-day">Lowest day</span>
+            </div>
+          </div>
+          <p class="delta-note" id="week-delta"></p>
+
+          <div class="weekly-grid">
+            <div class="sheet chart-sheet">
+              <h2>Daily mood</h2>
+              <div id="week-bars" class="bar-chart" role="list" aria-label="Mood by day of week"></div>
+            </div>
+
+            <div class="sheet tags-sheet">
+              <h2>Tags this week</h2>
+              <div id="week-tags" class="tag-summary"></div>
+            </div>
+          </div>
+
+          <div class="sheet notes-sheet">
+            <h2>Notes</h2>
+            <ul id="week-notes" class="note-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-year" class="panel" role="tabpanel" aria-labelledby="tab-year" hidden>
+        <div class="panel-head">
+          <div>
+            <h1 id="year-heading">Year grid</h1>
+            <p class="subtitle num" id="year-summary">Every day of the year in one pixel grid</p>
+          </div>
+          <div class="date-nav">
+            <div class="tabs tabs--compact" role="group" aria-label="Year layout">
+              <button type="button" class="tab tab--sub" id="year-view-month" data-year-view="month" aria-pressed="true">By month</button>
+              <button type="button" class="tab tab--sub" id="year-view-week" data-year-view="week" aria-pressed="false">By week</button>
+            </div>
+            <button type="button" class="btn btn--quiet" id="year-prev">Prev year</button>
+            <span class="year-pill num" id="year-label">2026</span>
+            <button type="button" class="btn btn--quiet" id="year-next">Next year</button>
+          </div>
+        </div>
+
+        <div id="year-empty" class="sheet empty-sheet" hidden>
+          <h2 id="year-empty-title">Nothing logged yet</h2>
+          <p>Start with one day. Each entry fills its square in the year grid and feeds your weekly stats.</p>
+          <div class="actions">
+            <button type="button" class="btn btn--primary" id="year-log-cta">Log today</button>
+          </div>
+        </div>
+
+        <div class="year-layout">
+          <div class="sheet pixels-sheet">
+            <div id="year-pixels" class="pixels-grid" role="grid" aria-label="Year in pixels by month"></div>
+            <div id="year-weeks-wrap" class="weeks-wrap" hidden>
+              <div class="weeks-header" aria-hidden="true">
+                <span>Wk</span>
+                <div class="weeks-days-head">
+                  <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+                </div>
+              </div>
+              <div id="year-weeks" class="weeks-grid" role="grid" aria-label="Year in pixels by week"></div>
+            </div>
+          </div>
+
+          <div class="year-side">
+            <aside class="sheet legend-sheet" aria-label="Mood legend">
+              <ul id="year-legend" class="pixel-legend"></ul>
+            </aside>
+            <div id="year-editor-slot"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="pile-tooltip" class="tooltip" role="tooltip" hidden></div>
+
+  <script type="module" src="./app.js?v=3"></script>
+</body>
+</html>
