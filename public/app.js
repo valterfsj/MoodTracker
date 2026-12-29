@@ -315,7 +315,7 @@ function renderComposer() {
   const existing = state.entriesByDate.get(state.selectedDate);
   els.datePicker.value = state.selectedDate;
   els.entryHeading.textContent = state.selectedDate === today ? 'Log today' : formatLongDate(state.selectedDate);
-  els.moodGroupLabel.textContent = state.tab === 'year' ? formatLongDate(state.selectedDate) : 'How good was the day?';
+  els.moodGroupLabel.textContent = state.tab === 'year' ? formatLongDate(state.selectedDate) : 'How did you feel this day?';
   els.entrySubtitle.textContent = existing
     ? `Saved entry updated ${new Date(existing.updatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}.`
     : 'Pick how the day felt and write freely so future stats can read the context.';

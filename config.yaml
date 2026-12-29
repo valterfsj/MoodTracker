@@ -1,6 +1,6 @@
 name: "Daypile Mood Tracker"
 description: "Daily mood tracker with 1-100% rating, AI-first free-text notes, weekly stats, and a full-year week pile."
-version: "1.0.1"
+version: "1.0.2"
 slug: "daypile_mood_tracker"
 init: false
 arch:
